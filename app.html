@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>App - INST377 Final</title>
+    <link rel="stylesheet" href="./styles.css" />
+
+    <!-- Library #1: SweetAlert2 (LOCAL) -->
+    <!-- This must exist at: public/vendor/sweetalert2.all.min.js -->
+    <script src="/vendor/sweetalert2.all.min.js"></script>
+
+    <!-- Library #2: Chart.js (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+<script src="/vendor/sweetalert2.all.min.js"></script>
+
+  <body>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/about.html">About</a>
+      <a href="/app.html">App</a>
+    </nav>
+
+    <h1>App Functionality</h1>
+
+    <section>
+      <h2>Add an item</h2>
+      <input id="itemInput" type="text" placeholder="Type something..." />
+      <button id="addBtn">Add</button>
+    </section>
+
+    <section>
+      <h2>Items</h2>
+      <button id="refreshBtn">Refresh</button>
+      <ul id="itemsList"></ul>
+    </section>
+
+    <section>
+      <h2>Items Chart</h2>
+      <p>(Shows how many items you currently have)</p>
+      <canvas id="itemsChart" width="400" height="150"></canvas>
+    </section>
+
+    <script>
+      // ---------- Quick debug checks ----------
+      console.log("Swal is:", typeof Swal);
+      console.log("Chart is:", typeof Chart);
+
+      const itemInput = document.getElementById("itemInput");
+      const addBtn = document.getElementById("addBtn");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const itemsList = document.getElementById("itemsList");
+
+      let chartInstance = null;
+
+      function renderList(items) {
+        itemsList.innerHTML = "";
+        for (const item of items) {
+          const li = document.createElement("li");
+          li.textContent = item.text;
+          itemsList.appendChild(li);
+        }
+      }
+
+      function renderChart(count) {
+        const ctx = document.getElementById("itemsChart");
+        if (!ctx) return;
+
+        if (chartInstance) chartInstance.destroy();
+
+        chartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: ["Total Items"],
+            datasets: [
+              {
+                label: "Count",
+                data: [count],
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: { beginAtZero: true },
+            },
+          },
+        });
+      }
+
+      async function loadItems() {
+        const res = await fetch("/api/items");
+        if (!res.ok) {
+          throw new Error("GET /api/items failed: " + res.status);
+        }
+        const items = await res.json();
+        renderList(items);
+        renderChart(items.length);
+      }
+
+      async function addItem(text) {
+        const res = await fetch("/api/items", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+
+        if (!res.ok) {
+          throw new Error("POST /api/items failed: " + res.status);
+        }
+
+        return res.json();
+      }
+
+      addBtn.addEventListener("click", async () => {
+        const text = itemInput.value.trim();
+        if (!text) {
+          if (typeof Swal !== "undefined") {
+            Swal.fire({ icon: "warning", title: "Type something first" });
+          } else {
+            alert("Type something first");
+          }
+          return;
+        }
+
+        try {
+          await addItem(text);
+          itemInput.value = "";
+
+          // ✅ SweetAlert success popup
+          if (typeof Swal !== "undefined") {
+            await Swal.fire({
+              icon: "success",
+              title: "Added!",
+              text: `"${text}" was added.`,
+              timer: 1200,
+              showConfirmButton: false,
+            });
+          } else {
+            alert("Added: " + text);
+          }
+
+          await loadItems();
+        } catch (err) {
+          console.error(err);
+          if (typeof Swal !== "undefined") {
+            Swal.fire({ icon: "error", title: "Error", text: err.message });
+          } else {
+            alert(err.message);
+          }
+        }
+      });
+
+      refreshBtn.addEventListener("click", async () => {
+        try {
+          await loadItems();
+          if (typeof Swal !== "undefined") {
+            Swal.fire({
+              icon: "info",
+              title: "Refreshed",
+              timer: 800,
+              showConfirmButton: false,
+            });
+          }
+        } catch (err) {
+          console.error(err);
+          if (typeof Swal !== "undefined") {
+            Swal.fire({ icon: "error", title: "Error", text: err.message });
+          } else {
+            alert(err.message);
+          }
+        }
+      });
+
+      // Load items on page load
+      loadItems().catch((err) => {
+        console.error(err);
+        if (typeof Swal !== "undefined") {
+          Swal.fire({
+            icon: "error",
+            title: "Backend not reachable",
+            text: err.message,
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

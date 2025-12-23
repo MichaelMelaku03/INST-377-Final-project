@@ -1,0 +1,23 @@
+{
+  "name": "inst377-final-project",
+  "version": "1.0.0",
+  "description": "See docs/DEVELOPER_MANUAL.md\r ---",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.89.0",
+    "cross-fetch": "^4.1.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "sweetalert2": "^11.26.16"
+  }
+}
